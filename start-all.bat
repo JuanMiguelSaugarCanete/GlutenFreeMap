@@ -11,3 +11,5 @@ echo Gateway:  http://localhost:8080
 echo Eureka:   http://localhost:8761
 echo Keycloak: http://localhost:8180  ^(admin/admin^)
 echo MinIO:    http://localhost:9001  ^(minioadmin/minioadmin^)
+
+pause
