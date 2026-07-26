@@ -42,3 +42,6 @@ eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+nominatim:
+  url: ${NOMINATIM_URL:https://nominatim.openstreetmap.org}
+  user-agent: ${NOMINATIM_USER_AGENT:GlutenFreeMap/1.0 (contact@glutenfreemap.local)}

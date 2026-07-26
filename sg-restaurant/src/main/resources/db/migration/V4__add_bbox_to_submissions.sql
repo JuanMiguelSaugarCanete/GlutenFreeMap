@@ -1,0 +1,5 @@
+ALTER TABLE restaurant_submissions
+  ADD COLUMN bbox_south DOUBLE PRECISION,
+  ADD COLUMN bbox_north DOUBLE PRECISION,
+  ADD COLUMN bbox_west  DOUBLE PRECISION,
+  ADD COLUMN bbox_east  DOUBLE PRECISION;

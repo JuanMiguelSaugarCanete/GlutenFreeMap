@@ -17,11 +17,13 @@ import java.util.*;
 @RestController
 @RequestMapping("/api")
 class SubmissionController {
-    private final SubmissionRepository repository; private final MenuDishRepository dishes; private final KafkaTemplate<String, SubmissionCreatedEvent> kafka; private final MinioClient minio; private final String bucket;
-    SubmissionController(SubmissionRepository repository, MenuDishRepository dishes, KafkaTemplate<String, SubmissionCreatedEvent> kafka, MinioClient minio, @Value("${minio.bucket}") String bucket) { this.repository=repository; this.dishes=dishes; this.kafka=kafka; this.minio=minio; this.bucket=bucket; }
+    private final SubmissionRepository repository; private final MenuDishRepository dishes; private final KafkaTemplate<String, SubmissionCreatedEvent> kafka; private final MinioClient minio; private final String bucket; private final GeocodingService geocoding;
+    SubmissionController(SubmissionRepository repository, MenuDishRepository dishes, KafkaTemplate<String, SubmissionCreatedEvent> kafka, MinioClient minio, @Value("${minio.bucket}") String bucket, GeocodingService geocoding) { this.repository=repository; this.dishes=dishes; this.kafka=kafka; this.minio=minio; this.bucket=bucket; this.geocoding=geocoding; }
     @PostMapping("/public/submissions") @ResponseStatus(HttpStatus.CREATED) @Transactional
     RestaurantSubmission create(@Valid @RequestBody CreateSubmissionRequest request) {
-        return repository.save(new RestaurantSubmission(request));
+        RestaurantSubmission submission=repository.save(new RestaurantSubmission(request));
+        geocoding.geocode(submission.getAddress(), submission.getPostalCode(), submission.getLocality()).ifPresent(location -> { submission.setCoordinates(location.latitude(), location.longitude()); submission.setBoundingBox(location.bboxSouth(), location.bboxNorth(), location.bboxWest(), location.bboxEast()); repository.save(submission); });
+        return submission;
     }
     @GetMapping("/public/restaurants") List<RestaurantSubmission> approved() { return repository.findByStatus(SubmissionStatus.APPROVED); }
     @PostMapping(value="/public/submissions/{id}/menu", consumes=MediaType.MULTIPART_FORM_DATA_VALUE) @ResponseStatus(HttpStatus.ACCEPTED) @Transactional
