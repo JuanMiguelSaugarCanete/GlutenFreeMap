@@ -26,6 +26,7 @@ class SubmissionController {
         return submission;
     }
     @GetMapping("/public/restaurants") List<RestaurantSubmission> approved() { return repository.findByStatus(SubmissionStatus.APPROVED); }
+    @GetMapping("/public/restaurants/{id}/dishes") List<DishView> dishes(@PathVariable("id") UUID id) { return dishes.findBySubmissionId(id).stream().map(d -> new DishView(d.getName(), d.getDescription(), d.getIngredients(), d.getAllergens(), d.getContainsGluten(), d.getCrossContaminationRisk(), d.getObservations())).toList(); }
     @PostMapping(value="/public/submissions/{id}/menu", consumes=MediaType.MULTIPART_FORM_DATA_VALUE) @ResponseStatus(HttpStatus.ACCEPTED) @Transactional
     void uploadMenu(@PathVariable("id") UUID id, @RequestParam("file") MultipartFile file) throws Exception {
         if (file.isEmpty() || file.getOriginalFilename()==null || !file.getOriginalFilename().toLowerCase(Locale.ROOT).endsWith(".docx")) throw new IllegalArgumentException("A non-empty .docx file is required");
