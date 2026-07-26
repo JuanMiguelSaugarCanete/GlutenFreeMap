@@ -13,6 +13,7 @@ class SecurityConfig {
     SecurityWebFilterChain security(ServerHttpSecurity http) {
         return http.csrf(ServerHttpSecurity.CsrfSpec::disable).authorizeExchange(exchange -> exchange
                 .pathMatchers("/api/public/**", "/actuator/**").permitAll()
+                .pathMatchers("/api/internal/**").denyAll()
                 .pathMatchers("/api/review/**").hasAnyRole("ADMIN", "REVIEWER")
                 .anyExchange().authenticated()).oauth2ResourceServer(oauth -> oauth.jwt()).build();
     }

@@ -284,6 +284,13 @@ Crea una nueva propuesta de restaurante.
 ```
 
 ```http
+POST /api/public/submissions/{id}/menu
+Content-Type: multipart/form-data
+```
+
+Adjunta la plantilla Word `.docx` a una propuesta en estado `PENDING`. El archivo se guarda en MinIO y Kafka activa la validación y extracción de platos. Si la cabecera de la tabla no coincide con la plantilla, la propuesta pasa a `FAILED`; si es válida, se importan los platos y pasa a `NEEDS_REVIEW`.
+
+```http
 GET /api/public/restaurants
 ```
 Devuelve todos los restaurantes aprobados.
@@ -326,6 +333,10 @@ curl -X POST http://localhost:8080/api/public/submissions \
     "fullyGlutenFree": false
   }'
 
+# Adjuntar el menu Word a una propuesta creada
+curl -X POST http://localhost:8080/api/public/submissions/<ID>/menu \
+  -F "file=@docs/plantilla-menu-sin-gluten.docx"
+
 # Obtener restaurantes aprobados
 curl http://localhost:8080/api/public/restaurants
 
@@ -361,8 +372,8 @@ curl -X POST http://localhost:8080/api/review/submissions/<ID> \
 | Roles `ADMIN` y `REVIEWER` en Keycloak | ✅ Completado |
 | Procesamiento asíncrono con Kafka | ✅ Completado |
 | Validación de plantilla Word (`.docx`) | ✅ Completado |
-| Integración con MinIO para carga de documentos | 🔄 Pendiente |
-| Extracción de datos de platos desde Word | 🔄 Pendiente |
+| Integración con MinIO para carga de documentos | ✅ Completado |
+| Extracción de datos de platos desde Word | ✅ Completado |
 | Frontend web | 📝 Planificado |
 
 ---
