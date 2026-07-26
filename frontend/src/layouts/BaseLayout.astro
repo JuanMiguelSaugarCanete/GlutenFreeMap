@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 const { title = "Gluten Free Map" } = Astro.props;
+const siteUrl = import.meta.env.PUBLIC_SITE_URL || "http://localhost:4321";
 ---
 <!doctype html>
 <html lang="es">
@@ -12,8 +13,8 @@ const { title = "Gluten Free Map" } = Astro.props;
   </head>
   <body>
     <header class="site-header">
-      <a class="brand" href="/"><span class="brand-mark">gf</span><span>Gluten Free <b>Map</b></span></a>
-      <nav><a href="/">Explorar mapa</a><a class="nav-cta" href="/colabora">Colabora</a></nav>
+      <a class="brand" href={`${siteUrl}/`}><span class="brand-mark">gf</span><span>Gluten Free <b>Map</b></span></a>
+      <nav><a href={`${siteUrl}/`}>Explorar mapa</a><a class="nav-cta" href={`${siteUrl}/colabora/`}>Colabora</a></nav>
     </header>
     <main><slot /></main>
     <footer>Hecho por y para la comunidad celíaca.</footer>

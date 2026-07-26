@@ -1,5 +1,7 @@
 FROM node:22-alpine AS build
 WORKDIR /app
+ARG PUBLIC_SITE_URL=http://localhost:4321
+ENV PUBLIC_SITE_URL=$PUBLIC_SITE_URL
 COPY frontend/package*.json ./
 RUN npm install
 COPY frontend/ ./
