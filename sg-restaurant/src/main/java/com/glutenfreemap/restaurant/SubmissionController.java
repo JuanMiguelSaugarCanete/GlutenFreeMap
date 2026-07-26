@@ -27,7 +27,7 @@ class SubmissionController {
     }
     @GetMapping("/public/restaurants") List<RestaurantSubmission> approved() { return repository.findByStatus(SubmissionStatus.APPROVED); }
     @PostMapping(value="/public/submissions/{id}/menu", consumes=MediaType.MULTIPART_FORM_DATA_VALUE) @ResponseStatus(HttpStatus.ACCEPTED) @Transactional
-    void uploadMenu(@PathVariable UUID id, @RequestParam("file") MultipartFile file) throws Exception {
+    void uploadMenu(@PathVariable("id") UUID id, @RequestParam("file") MultipartFile file) throws Exception {
         if (file.isEmpty() || file.getOriginalFilename()==null || !file.getOriginalFilename().toLowerCase(Locale.ROOT).endsWith(".docx")) throw new IllegalArgumentException("A non-empty .docx file is required");
         RestaurantSubmission submission=repository.findById(id).orElseThrow(() -> new NoSuchElementException("Submission not found"));
         if (submission.getStatus()!=SubmissionStatus.PENDING) throw new IllegalStateException("A menu can only be attached to a pending submission");
@@ -37,7 +37,7 @@ class SubmissionController {
     }
     @GetMapping("/review/submissions") List<RestaurantSubmission> pending(@RequestParam(defaultValue="NEEDS_REVIEW") SubmissionStatus status) { return repository.findByStatusOrderByCreatedAtDesc(status); }
     @PostMapping("/review/submissions/{id}") @Transactional
-    RestaurantSubmission review(@PathVariable UUID id, @Valid @RequestBody ReviewRequest request, Authentication authentication) {
+    RestaurantSubmission review(@PathVariable("id") UUID id, @Valid @RequestBody ReviewRequest request, Authentication authentication) {
         RestaurantSubmission submission=repository.findById(id).orElseThrow(() -> new NoSuchElementException("Submission not found"));
         if (submission.getStatus()!=SubmissionStatus.NEEDS_REVIEW) throw new IllegalStateException("Submission is not ready for review");
         submission.review(request.approved()?SubmissionStatus.APPROVED:SubmissionStatus.REJECTED, authentication.getName(), request.comment()); return submission;
@@ -47,7 +47,7 @@ class SubmissionController {
         repository.findById(event.submissionId()).ifPresent(submission -> submission.setStatus(event.success() ? SubmissionStatus.NEEDS_REVIEW : SubmissionStatus.FAILED));
     }
     @PostMapping("/internal/submissions/{id}/dishes") @Transactional
-    void importDishes(@PathVariable UUID id, @Valid @RequestBody ImportDishesRequest request) {
+    void importDishes(@PathVariable("id") UUID id, @Valid @RequestBody ImportDishesRequest request) {
         RestaurantSubmission submission=repository.findById(id).orElseThrow(() -> new NoSuchElementException("Submission not found"));
         dishes.deleteBySubmission(submission); dishes.saveAll(request.dishes().stream().map(dish -> new MenuDish(submission, dish)).toList());
     }

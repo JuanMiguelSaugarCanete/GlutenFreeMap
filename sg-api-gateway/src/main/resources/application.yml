@@ -10,13 +10,11 @@ spring:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/gluten-free-map}
   cloud:
     gateway:
-      server:
-        webflux:
-          routes:
-            - id: restaurants
-              uri: lb://sg-restaurant
-              predicates:
-                - Path=/api/**
+      routes:
+        - id: restaurants
+          uri: lb://sg-restaurant
+          predicates:
+            - Path=/api/**
 eureka:
   client:
     service-url:

@@ -5,7 +5,7 @@ import jakarta.persistence.*;
 @Entity
 @Table(name = "menu_dishes")
 class MenuDish {
-    @Id @GeneratedValue private Long id;
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
     @ManyToOne(optional = false) @JoinColumn(name = "submission_id") private RestaurantSubmission submission;
     @Column(nullable = false) private String name;
     private String description;
