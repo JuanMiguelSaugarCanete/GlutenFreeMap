@@ -1,0 +1,10 @@
+FROM maven:3.9.9-eclipse-temurin-21 AS build
+WORKDIR /app
+COPY pom.xml .
+COPY sg-restaurant/pom.xml sg-restaurant/pom.xml
+RUN mvn -pl sg-restaurant dependency:go-offline -B
+COPY sg-restaurant/src sg-restaurant/src
+RUN mvn -pl sg-restaurant package -DskipTests -B
+FROM eclipse-temurin:21-jre
+COPY --from=build /app/sg-restaurant/target/*.jar app.jar
+ENTRYPOINT ["java", "-jar", "/app.jar"]

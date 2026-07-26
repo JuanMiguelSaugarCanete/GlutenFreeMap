@@ -1,0 +1,28 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: sg-api-gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/gluten-free-map}
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: restaurants
+              uri: lb://sg-restaurant
+              predicates:
+                - Path=/api/**
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

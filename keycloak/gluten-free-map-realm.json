@@ -1,0 +1,6 @@
+{
+  "realm": "gluten-free-map",
+  "enabled": true,
+  "roles": { "realm": [{"name":"ADMIN"},{"name":"REVIEWER"}] },
+  "clients": [{"clientId":"gluten-free-map","publicClient":true,"directAccessGrantsEnabled":true,"redirectUris":["http://localhost:4321/*"]}]
+}
