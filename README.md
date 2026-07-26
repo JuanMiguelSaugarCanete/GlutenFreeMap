@@ -48,7 +48,7 @@ El sistema sigue un modelo **event-driven**: las propuestas se procesan de forma
 
 ```mermaid
 graph TD
-    Client["Cliente / Frontend"] -->|HTTP :8080| Gateway["sg-api-gateway"]
+    Client["Frontend Astro :4321"] -->|HTTP :8080| Gateway["sg-api-gateway"]
     Gateway -->|LB| Restaurant["sg-restaurant :8081"]
     Gateway -->|Registro| Eureka["sg-eureka-server :8761"]
     Gateway -->|Validación JWT| Keycloak["Keycloak :8180"]
@@ -86,6 +86,7 @@ graph TD
 | **sg-eureka-server** | `:8761` | Registro y descubrimiento de servicios (Netflix Eureka). |
 | **sg-restaurant** | `:8081` | Lógica de negocio principal: CRUD de propuestas, base de datos PostgreSQL y comunicación Kafka. |
 | **sg-submission-processor** | `:8082` | Procesador asíncrono: consume eventos, valida documentos Word contra MinIO y publica resultados. |
+| **frontend** | `:4321` | Interfaz Astro: mapa, filtros y formulario comunitario para aportar restaurantes. |
 | **Keycloak** | `:8180` | Proveedor OAuth2/OIDC para autenticación y autorización con roles. |
 | **MinIO** | `:9001` | Almacenamiento S3-compatible para los documentos Word adjuntos. |
 
@@ -143,6 +144,11 @@ gluten-free-map/
 │       ├── ProcessorApplication.java
 │       ├── SubmissionProcessor.java       # @KafkaListener + validación Word
 │       └── TemplateGenerator.java         # Genera plantilla .docx de referencia
+│
+├── frontend/                         # Astro + React + Leaflet
+│   └── src/
+│       ├── pages/index.astro         # Mapa y filtros públicos
+│       └── pages/colabora.astro      # Formulario de aportación
 │
 ├── keycloak/
 │   └── gluten-free-map-realm.json    # Realm export con roles y clientes
@@ -245,6 +251,7 @@ mvn clean package -DskipTests
 docker compose up -d
 
 # 4. Verificar que todos los servicios están operativos
+#   - Frontend:    http://localhost:4321
 #   - Gateway:     http://localhost:8080/actuator/health
 #   - Eureka:      http://localhost:8761
 #   - Keycloak:    http://localhost:8180 (admin / admin)
@@ -252,6 +259,8 @@ docker compose up -d
 ```
 
 > **Alternativa:** En Windows puedes ejecutar `start-all.bat` para arrancar todo automáticamente.
+
+Al abrir `http://localhost:4321` encontrarás el mapa público. La sección `http://localhost:4321/colabora` permite enviar la información de un restaurante y, opcionalmente, su menú Word para procesarlo.
 
 ```bash
 # Para detener sin perder datos:
@@ -374,7 +383,7 @@ curl -X POST http://localhost:8080/api/review/submissions/<ID> \
 | Validación de plantilla Word (`.docx`) | ✅ Completado |
 | Integración con MinIO para carga de documentos | ✅ Completado |
 | Extracción de datos de platos desde Word | ✅ Completado |
-| Frontend web | 📝 Planificado |
+| Frontend web: mapa, filtros y formulario de colaboración | ✅ Primera versión completada |
 
 ---
 

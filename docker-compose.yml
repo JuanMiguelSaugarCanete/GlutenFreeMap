@@ -78,6 +78,12 @@ services:
       MINIO_ENDPOINT: http://minio:9000
       RESTAURANT_SERVICE_URL: http://restaurant:8081
     depends_on: [kafka, minio, eureka]
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports: ["4321:80"]
+    depends_on: [gateway]
 volumes:
   postgres-data:
   minio-data:

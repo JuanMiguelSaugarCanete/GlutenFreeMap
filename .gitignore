@@ -1,5 +1,37 @@
-target/
+# Java / Maven
+**/target/
+*.class
+*.jar
+*.war
+
+# Node / Astro
+frontend/node_modules/
+frontend/dist/
+frontend/.astro/
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Environment and local data
+.env
+.env.*
+!.env.example
+data/
+
+# IDEs and editors
 .idea/
 *.iml
-.env
-data/
+.vscode/
+.project
+.classpath
+.settings/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs and temporary files
+*.log
+*.tmp
+*.swp
