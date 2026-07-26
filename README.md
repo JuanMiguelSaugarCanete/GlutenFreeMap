@@ -105,6 +105,9 @@ graph TD
 | **Almacenamiento objetos** | MinIO (API S3) |
 | **Autenticación** | Keycloak 26.1 (OAuth2, JWT, RBAC) |
 | **Procesamiento documentos** | Apache POI 5.3.0 (`.docx`) |
+| **Geocodificación** | Nominatim (OpenStreetMap) vía RestClient |
+| **Frontend** | Astro 5 + React 19 + Leaflet 1.9 |
+| **Autocompletado direcciones** | Photon (Komoot) |
 | **Contenedores** | Docker + Docker Compose |
 | **Build** | Maven (multi-módulo) |
 
@@ -125,19 +128,30 @@ gluten-free-map/
 │       └── EurekaServerApplication.java
 │
 ├── sg-restaurant/                    # Core de negocio
-│   └── src/main/java/.../
-│       ├── RestaurantApplication.java
-│       ├── controller/
-│       │   └── SubmissionController.java   # Endpoints públicos y de revisión
-│       ├── model/
-│       │   ├── RestaurantSubmission.java   # Entidad JPA
-│       │   ├── SubmissionStatus.java       # Enum: PENDING → ... → APPROVED
-│       │   └── Requests.java              # DTOs y eventos
-│       ├── repository/
-│       │   └── SubmissionRepository.java
-│       ├── service/                        # (business logic)
-│       └── security/
-│           └── SecurityConfig.java
+│   └── src/main/
+│       ├── java/.../
+│       │   ├── RestaurantApplication.java
+│       │   ├── GeocodingService.java      # Cliente Nominatim (lat/lng + bbox)
+│       │   ├── GlobalExceptionHandler.java
+│       │   ├── controller/
+│       │   │   └── SubmissionController.java   # Endpoints públicos, revisión e internos
+│       │   ├── model/
+│       │   │   ├── RestaurantSubmission.java   # Entidad JPA principal
+│       │   │   ├── MenuDish.java              # Entidad JPA de platos
+│       │   │   ├── SubmissionStatus.java       # Enum: PENDING → ... → APPROVED
+│       │   │   └── Requests.java              # DTOs y eventos
+│       │   ├── repository/
+│       │   │   ├── SubmissionRepository.java
+│       │   │   └── MenuDishRepository.java
+│       │   ├── service/                        # (business logic)
+│       │   └── security/
+│       │       └── SecurityConfig.java
+│       └── resources/
+│           └── db/migration/
+│               ├── V1__create_submissions.sql
+│               ├── V2__create_menu_dishes.sql
+│               ├── V3__add_coordinates_to_submissions.sql
+│               └── V4__add_bbox_to_submissions.sql
 │
 ├── sg-submission-processor/          # Procesador asíncrono
 │   └── src/main/java/.../
@@ -148,7 +162,12 @@ gluten-free-map/
 ├── frontend/                         # Astro + React + Leaflet
 │   └── src/
 │       ├── pages/index.astro         # Mapa y filtros públicos
-│       └── pages/colabora.astro      # Formulario de aportación
+│       ├── pages/colabora.astro      # Formulario de aportación
+│       ├── components/
+│       │   ├── MapExplorer.jsx       # Mapa Leaflet + popup de restaurantes
+│       │   └── CollaborateForm.jsx   # Formulario con autocompletado Photon
+│       ├── layouts/BaseLayout.astro
+│       └── styles/global.css
 │
 ├── keycloak/
 │   └── gluten-free-map-realm.json    # Realm export con roles y clientes
@@ -189,6 +208,7 @@ sequenceDiagram
         P->>M: Descarga .docx
         P->>P: Valida plantilla Word
         alt Válida
+            P->>S: POST /api/internal/submissions/{id}/dishes (importa platos)
             P->>K: Publica success → NEEDS_REVIEW
         else Inválida
             P->>K: Publica failure → FAILED
@@ -260,6 +280,8 @@ docker compose up -d
 
 > **Alternativa:** En Windows puedes ejecutar `start-all.bat` para arrancar todo automáticamente.
 
+> **Configurar el backend del frontend:** por defecto el frontend apunta a `http://localhost:8080`. Para usar otra URL, define la variable de build `PUBLIC_API_URL` (en Docker se pasa como `args` al servicio `frontend`; en local como `PUBLIC_API_URL=https://api.example.com npm run build`).
+
 Al abrir `http://localhost:4321` encontrarás el mapa público. La sección `http://localhost:4321/colabora` permite enviar la información de un restaurante y, opcionalmente, su menú Word para procesarlo.
 
 ```bash
@@ -304,6 +326,11 @@ GET /api/public/restaurants
 ```
 Devuelve todos los restaurantes aprobados.
 
+```http
+GET /api/public/restaurants/{id}/dishes
+```
+Devuelve la lista de platos (`DishView`) asociados a un restaurante aprobado. Cada plato incluye nombre, descripción, ingredientes, alérgenos, si contiene gluten, riesgo de contaminación cruzada y observaciones.
+
 ---
 
 ### Endpoints de revisión (requieren rol `ADMIN` o `REVIEWER`)
@@ -311,7 +338,7 @@ Devuelve todos los restaurantes aprobados.
 ```http
 GET /api/review/submissions?status=NEEDS_REVIEW
 ```
-Lista propuestas pendientes de revisión.
+Lista propuestas pendientes de revisión. Se puede filtrar por cualquier `SubmissionStatus` (`PENDING`, `PROCESSING`, `NEEDS_REVIEW`, `APPROVED`, `REJECTED`, `FAILED`).
 
 ```http
 POST /api/review/submissions/{id}
@@ -324,6 +351,22 @@ Aprueba o rechaza una propuesta.
   "comment": "Menú verificado correctamente"
 }
 ```
+
+```http
+DELETE /api/review/submissions/{id}
+```
+Elimina un restaurante **únicamente si está en estado `APPROVED`**. Borra también el documento asociado en MinIO y los platos importados.
+
+---
+
+### Endpoints internos (no expuestos por el gateway)
+
+Estos endpoints están bajo `/api/internal/**` y el gateway los deniega (`denyAll`). Solo se invocan en la red interna entre microservicios.
+
+```http
+POST /api/internal/submissions/{id}/dishes
+```
+Consumido por `sg-submission-processor` para importar los platos extraídos del `.docx`. El cuerpo es un `ImportDishesRequest` con la lista de `DishRequest`.
 
 ---
 
@@ -348,6 +391,9 @@ curl -X POST http://localhost:8080/api/public/submissions/<ID>/menu \
 
 # Obtener restaurantes aprobados
 curl http://localhost:8080/api/public/restaurants
+
+# Obtener los platos de un restaurante aprobado
+curl http://localhost:8080/api/public/restaurants/<ID>/dishes
 
 # Obtener token (Keycloak)
 curl -X POST http://localhost:8180/realms/gluten-free-map/protocol/openid-connect/token \
@@ -384,6 +430,9 @@ curl -X POST http://localhost:8080/api/review/submissions/<ID> \
 | Integración con MinIO para carga de documentos | ✅ Completado |
 | Extracción de datos de platos desde Word | ✅ Completado |
 | Frontend web: mapa, filtros y formulario de colaboración | ✅ Primera versión completada |
+| Geocodificación automática con Nominatim (lat/lng + bbox) | ✅ Completado |
+| Filtros en el mapa (100% sin gluten, búsqueda por texto) | ✅ Completado |
+| Popup de restaurante con detalle de platos y enlace a Google Maps | ✅ Completado |
 
 ---
 
