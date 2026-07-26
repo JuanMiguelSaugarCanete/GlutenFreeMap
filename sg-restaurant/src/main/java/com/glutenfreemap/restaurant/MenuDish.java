@@ -16,4 +16,12 @@ class MenuDish {
     @Column(columnDefinition = "TEXT") private String observations;
     protected MenuDish() {}
     MenuDish(RestaurantSubmission submission, DishRequest dish) { this.submission=submission; name=dish.name(); description=dish.description(); ingredients=dish.ingredients(); allergens=dish.allergens(); containsGluten=dish.containsGluten(); crossContaminationRisk=dish.crossContaminationRisk(); observations=dish.observations(); }
+    public String getName() { return name; }
+    public String getDescription() { return description; }
+    public String getIngredients() { return ingredients; }
+    public String getAllergens() { return allergens; }
+    public String getContainsGluten() { return containsGluten; }
+    public String getCrossContaminationRisk() { return crossContaminationRisk; }
+    public String getObservations() { return observations; }
+    public RestaurantSubmission getSubmission() { return submission; }
 }

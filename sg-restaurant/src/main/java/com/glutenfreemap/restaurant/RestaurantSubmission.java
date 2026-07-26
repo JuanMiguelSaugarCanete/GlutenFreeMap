@@ -23,6 +23,14 @@ public class RestaurantSubmission {
     protected RestaurantSubmission() {}
     public RestaurantSubmission(CreateSubmissionRequest request) { name=request.name(); cuisineType=request.cuisineType(); address=request.address(); postalCode=request.postalCode(); locality=request.locality(); fullyGlutenFree=request.fullyGlutenFree(); documentKey=request.documentKey(); }
     public UUID getId() { return id; } public SubmissionStatus getStatus() { return status; }
+    public String getDocumentKey() { return documentKey; }
+    public String getName() { return name; }
+    public String getCuisineType() { return cuisineType; }
+    public String getAddress() { return address; }
+    public String getPostalCode() { return postalCode; }
+    public String getLocality() { return locality; }
+    public boolean isFullyGlutenFree() { return fullyGlutenFree; }
+    public Instant getCreatedAt() { return createdAt; }
     public void attachDocument(String documentKey) { this.documentKey=documentKey; this.status=SubmissionStatus.PROCESSING; }
     public void review(SubmissionStatus status, String reviewer, String comment) { this.status=status; reviewedBy=reviewer; reviewComment=comment; reviewedAt=Instant.now(); }
     public void setStatus(SubmissionStatus status) { this.status=status; }

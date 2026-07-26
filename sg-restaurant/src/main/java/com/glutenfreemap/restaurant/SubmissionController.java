@@ -21,9 +21,7 @@ class SubmissionController {
     SubmissionController(SubmissionRepository repository, MenuDishRepository dishes, KafkaTemplate<String, SubmissionCreatedEvent> kafka, MinioClient minio, @Value("${minio.bucket}") String bucket) { this.repository=repository; this.dishes=dishes; this.kafka=kafka; this.minio=minio; this.bucket=bucket; }
     @PostMapping("/public/submissions") @ResponseStatus(HttpStatus.CREATED) @Transactional
     RestaurantSubmission create(@Valid @RequestBody CreateSubmissionRequest request) {
-        RestaurantSubmission submission=repository.save(new RestaurantSubmission(request));
-        kafka.send("restaurant-submission-created", submission.getId().toString(), new SubmissionCreatedEvent(submission.getId(), request.documentKey()));
-        return submission;
+        return repository.save(new RestaurantSubmission(request));
     }
     @GetMapping("/public/restaurants") List<RestaurantSubmission> approved() { return repository.findByStatus(SubmissionStatus.APPROVED); }
     @PostMapping(value="/public/submissions/{id}/menu", consumes=MediaType.MULTIPART_FORM_DATA_VALUE) @ResponseStatus(HttpStatus.ACCEPTED) @Transactional
@@ -35,12 +33,37 @@ class SubmissionController {
         try (InputStream content=file.getInputStream()) { minio.putObject(PutObjectArgs.builder().bucket(bucket).object(key).stream(content, file.getSize(), -1).contentType("application/vnd.openxmlformats-officedocument.wordprocessingml.document").build()); }
         submission.attachDocument(key); kafka.send("restaurant-submission-created", id.toString(), new SubmissionCreatedEvent(id, key));
     }
-    @GetMapping("/review/submissions") List<RestaurantSubmission> pending(@RequestParam(defaultValue="NEEDS_REVIEW") SubmissionStatus status) { return repository.findByStatusOrderByCreatedAtDesc(status); }
+    @GetMapping("/review/submissions") List<ReviewSubmissionView> pending(@RequestParam(name="status", defaultValue="NEEDS_REVIEW") SubmissionStatus status) {
+        List<RestaurantSubmission> submissions=repository.findByStatusOrderByCreatedAtDesc(status);
+        if (submissions.isEmpty()) return List.of();
+        Map<UUID, List<MenuDish>> bySubmission=dishes.findBySubmissionIn(submissions).stream().collect(java.util.stream.Collectors.groupingBy(d -> d.getSubmission().getId()));
+        return submissions.stream().map(s -> new ReviewSubmissionView(s.getId(), s.getName(), s.getCuisineType(), s.getAddress(), s.getPostalCode(), s.getLocality(), s.isFullyGlutenFree(), s.getStatus(), s.getCreatedAt(), bySubmission.getOrDefault(s.getId(), List.of()).stream().map(d -> new DishView(d.getName(), d.getDescription(), d.getIngredients(), d.getAllergens(), d.getContainsGluten(), d.getCrossContaminationRisk(), d.getObservations())).toList())).toList();
+    }
     @PostMapping("/review/submissions/{id}") @Transactional
-    RestaurantSubmission review(@PathVariable("id") UUID id, @Valid @RequestBody ReviewRequest request, Authentication authentication) {
+    RestaurantSubmission review(@PathVariable("id") UUID id, @Valid @RequestBody ReviewRequest request, jakarta.servlet.http.HttpServletRequest httpRequest) {
         RestaurantSubmission submission=repository.findById(id).orElseThrow(() -> new NoSuchElementException("Submission not found"));
         if (submission.getStatus()!=SubmissionStatus.NEEDS_REVIEW) throw new IllegalStateException("Submission is not ready for review");
-        submission.review(request.approved()?SubmissionStatus.APPROVED:SubmissionStatus.REJECTED, authentication.getName(), request.comment()); return submission;
+        submission.review(request.approved()?SubmissionStatus.APPROVED:SubmissionStatus.REJECTED, reviewerFrom(httpRequest), request.comment()); return submission;
+    }
+    @DeleteMapping("/review/submissions/{id}") @Transactional
+    ResponseEntity<Void> delete(@PathVariable("id") UUID id) {
+        RestaurantSubmission submission=repository.findById(id).orElseThrow(() -> new NoSuchElementException("Submission not found"));
+        if (submission.getStatus()!=SubmissionStatus.APPROVED) throw new IllegalStateException("Only approved submissions can be deleted");
+        if (submission.getDocumentKey()!=null) { try { minio.removeObject(RemoveObjectArgs.builder().bucket(bucket).object(submission.getDocumentKey()).build()); } catch (Exception ignored) {} }
+        dishes.deleteBySubmission(submission);
+        repository.delete(submission);
+        return ResponseEntity.noContent().build();
+    }
+    private String reviewerFrom(jakarta.servlet.http.HttpServletRequest request) {
+        String auth=request.getHeader("Authorization");
+        if (auth==null || !auth.startsWith("Bearer ")) throw new IllegalStateException("Missing bearer token");
+        String[] parts=auth.substring(7).split("\\.");
+        if (parts.length<2) throw new IllegalStateException("Malformed bearer token");
+        try {
+            String payload=new String(java.util.Base64.getUrlDecoder().decode(parts[1]), java.nio.charset.StandardCharsets.UTF_8);
+            com.fasterxml.jackson.databind.JsonNode node=new com.fasterxml.jackson.databind.ObjectMapper().readTree(payload);
+            return node.path("preferred_username").asText(node.path("sub").asText("unknown"));
+        } catch (Exception e) { throw new IllegalStateException("Cannot extract reviewer from token", e); }
     }
     @KafkaListener(topics="restaurant-submission-processed", groupId="restaurant-service") @Transactional
     void processed(SubmissionProcessedEvent event) {

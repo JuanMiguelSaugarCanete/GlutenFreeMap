@@ -54,7 +54,8 @@ services:
       dockerfile: sg-api-gateway/Dockerfile
     environment:
       EUREKA_URL: http://eureka:8761/eureka/
-      KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/gluten-free-map
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/gluten-free-map
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/gluten-free-map/protocol/openid-connect/certs
     ports: ["8080:8080"]
     depends_on: [eureka, keycloak]
   restaurant:

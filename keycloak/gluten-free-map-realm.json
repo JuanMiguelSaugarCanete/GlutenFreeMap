@@ -1,6 +1,20 @@
 {
   "realm": "gluten-free-map",
   "enabled": true,
+  "accessTokenLifespan": 86400,
+  "ssoSessionIdleTimeout": 86400,
+  "ssoSessionMaxLifespan": 86400,
   "roles": { "realm": [{"name":"ADMIN"},{"name":"REVIEWER"}] },
-  "clients": [{"clientId":"gluten-free-map","publicClient":true,"directAccessGrantsEnabled":true,"redirectUris":["http://localhost:4321/*"]}]
+  "clients": [{"clientId":"gluten-free-map","publicClient":true,"directAccessGrantsEnabled":true,"redirectUris":["http://localhost:4321/*"]}],
+  "users": [{
+    "username": "reviewer",
+    "enabled": true,
+    "firstName": "Review",
+    "lastName": "User",
+    "email": "reviewer@glutenfreemap.local",
+    "emailVerified": true,
+    "requiredActions": [],
+    "credentials": [{"type":"password","value":"reviewer","temporary":false}],
+    "realmRoles": ["REVIEWER"]
+  }]
 }

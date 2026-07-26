@@ -1,5 +1,6 @@
 package com.glutenfreemap.restaurant;
 import jakarta.validation.constraints.NotBlank;
+import java.time.Instant;
 import java.util.UUID;
 import java.util.List;
 
@@ -9,3 +10,5 @@ record SubmissionCreatedEvent(UUID submissionId, String documentKey) {}
 record SubmissionProcessedEvent(UUID submissionId, boolean success, String message) {}
 record DishRequest(@NotBlank String name, String description, String ingredients, String allergens, String containsGluten, String crossContaminationRisk, String observations) {}
 record ImportDishesRequest(List<DishRequest> dishes) {}
+record DishView(String name, String description, String ingredients, String allergens, String containsGluten, String crossContaminationRisk, String observations) {}
+record ReviewSubmissionView(UUID id, String name, String cuisineType, String address, String postalCode, String locality, boolean fullyGlutenFree, SubmissionStatus status, Instant createdAt, List<DishView> dishes) {}
