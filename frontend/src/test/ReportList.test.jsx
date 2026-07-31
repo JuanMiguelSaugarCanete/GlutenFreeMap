@@ -45,3 +45,79 @@ describe("ReportList", () => {
     expect(await screen.findByText("No se han podido cargar los reportes.")).toBeInTheDocument();
   });
 });
+
+describe("ReportList · resolución (HHUU-015)", () => {
+  beforeEach(() => { mockFetch(REPORTS); });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("Escenario 1: aprobar un reporte PENDING hace POST y lo quita de la lista", async () => {
+    const REPORT_ID = REPORTS[0].id;
+    global.fetch = vi.fn((url) => {
+      if (String(url).includes(`/api/review/reports/${REPORT_ID}`)) {
+        return Promise.resolve({ ok: true, json: async () => ({ ...REPORTS[0], status: "RESOLVED" }) });
+      }
+      return Promise.resolve({ ok: true, json: async () => REPORTS });
+    });
+    renderList();
+    await screen.findByText("La Trastienda");
+    const row = screen.getByText("La Trastienda").closest("li");
+    fireEvent.click(within(row).getByRole("button", { name: "Aprobar" }));
+    await waitFor(() => expect(screen.queryByText("La Trastienda")).not.toBeInTheDocument());
+    expect(vi.mocked(global.fetch)).toHaveBeenCalledWith(
+      expect.stringContaining(`/api/review/reports/${REPORT_ID}`),
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ approved: true, comment: "" }) })
+    );
+  });
+
+  it("Escenario 2: rechazar un reporte PENDING hace POST con approved=false", async () => {
+    const REPORT_ID = REPORTS[0].id;
+    global.fetch = vi.fn((url) => {
+      if (String(url).includes(`/api/review/reports/${REPORT_ID}`)) {
+        return Promise.resolve({ ok: true, json: async () => ({ ...REPORTS[0], status: "REJECTED" }) });
+      }
+      return Promise.resolve({ ok: true, json: async () => REPORTS });
+    });
+    renderList();
+    await screen.findByText("La Trastienda");
+    const row = screen.getByText("La Trastienda").closest("li");
+    fireEvent.click(within(row).getByRole("button", { name: "Rechazar" }));
+    await waitFor(() => expect(vi.mocked(global.fetch)).toHaveBeenCalledWith(
+      expect.stringContaining(`/api/review/reports/${REPORT_ID}`),
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ approved: false, comment: "" }) })
+    ));
+  });
+
+  it("Escenario 3: error en la resolución muestra el mensaje de error", async () => {
+    const REPORT_ID = REPORTS[0].id;
+    global.fetch = vi.fn((url) => {
+      if (String(url).includes(`/api/review/reports/${REPORT_ID}`)) {
+        return Promise.resolve({ ok: false, status: 400 });
+      }
+      return Promise.resolve({ ok: true, json: async () => REPORTS });
+    });
+    renderList();
+    await screen.findByText("La Trastienda");
+    const row = screen.getByText("La Trastienda").closest("li");
+    fireEvent.click(within(row).getByRole("button", { name: "Aprobar" }));
+    expect(await screen.findByTestId("resolve-error")).toHaveTextContent("No se ha podido resolver el reporte.");
+  });
+
+  it("Escenario 4: el comentario del admin se envía en el body del POST", async () => {
+    const REPORT_ID = REPORTS[0].id;
+    global.fetch = vi.fn((url) => {
+      if (String(url).includes(`/api/review/reports/${REPORT_ID}`)) {
+        return Promise.resolve({ ok: true, json: async () => ({ ...REPORTS[0], status: "REJECTED" }) });
+      }
+      return Promise.resolve({ ok: true, json: async () => REPORTS });
+    });
+    renderList();
+    await screen.findByText("La Trastienda");
+    const row = screen.getByText("La Trastienda").closest("li");
+    fireEvent.change(within(row).getByPlaceholderText("Comentario (opcional)"), { target: { value: "No procede" } });
+    fireEvent.click(within(row).getByRole("button", { name: "Rechazar" }));
+    await waitFor(() => expect(vi.mocked(global.fetch)).toHaveBeenCalledWith(
+      expect.stringContaining(`/api/review/reports/${REPORT_ID}`),
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ approved: false, comment: "No procede" }) })
+    ));
+  });
+});

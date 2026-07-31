@@ -101,5 +101,9 @@
   "admin.rejected": "Rejected",
   "admin.empty": "There are no reports with that status.",
   "admin.loading": "Loading reports…",
-  "admin.error": "The reports could not be loaded."
+  "admin.error": "The reports could not be loaded.",
+  "admin.approve": "Approve",
+  "admin.reject": "Reject",
+  "admin.resolutionComment": "Comment (optional)",
+  "admin.resolutionError": "The report could not be resolved."
 }

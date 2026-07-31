@@ -101,5 +101,9 @@
   "admin.rejected": "Rechazados",
   "admin.empty": "No hay reportes con ese estado.",
   "admin.loading": "Cargando reportes…",
-  "admin.error": "No se han podido cargar los reportes."
+  "admin.error": "No se han podido cargar los reportes.",
+  "admin.approve": "Aprobar",
+  "admin.reject": "Rechazar",
+  "admin.resolutionComment": "Comentario (opcional)",
+  "admin.resolutionError": "No se ha podido resolver el reporte."
 }

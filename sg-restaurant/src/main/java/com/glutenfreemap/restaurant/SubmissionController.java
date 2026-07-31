@@ -25,7 +25,7 @@ class SubmissionController {
         geocoding.geocode(submission.getAddress(), submission.getPostalCode(), submission.getLocality()).ifPresent(location -> { submission.setCoordinates(location.latitude(), location.longitude()); submission.setBoundingBox(location.bboxSouth(), location.bboxNorth(), location.bboxWest(), location.bboxEast()); repository.save(submission); });
         return submission;
     }
-    @GetMapping("/public/restaurants") List<RestaurantSubmission> approved() { return repository.findByStatus(SubmissionStatus.APPROVED); }
+    @GetMapping("/public/restaurants") List<RestaurantSubmission> approved() { return repository.findByStatusAndDeactivatedFalse(SubmissionStatus.APPROVED); }
     @GetMapping("/public/restaurants/{id}/dishes") List<DishView> dishes(@PathVariable("id") UUID id) { return dishes.findBySubmissionId(id).stream().map(d -> new DishView(d.getName(), d.getDescription(), d.getIngredients(), d.getAllergens(), d.getContainsGluten(), d.getCrossContaminationRisk(), d.getObservations())).toList(); }
     private static final long MENU_MAX_BYTES=10L*1024*1024;
     private static final Set<String> MENU_EXTENSIONS=Set.of(".docx",".pdf",".png",".jpg",".jpeg");
