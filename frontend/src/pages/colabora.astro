@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import CollaborateForm from "../components/CollaborateForm.jsx";
+import { LanguageProvider } from "../i18n/LanguageContext.jsx";
 ---
-<BaseLayout title="Colabora | Gluten Free Map"><CollaborateForm client:only="react" /></BaseLayout>
+<BaseLayout title="Colabora | Gluten Free Map"><LanguageProvider client:only="react"><CollaborateForm client:only="react" /></LanguageProvider></BaseLayout>
