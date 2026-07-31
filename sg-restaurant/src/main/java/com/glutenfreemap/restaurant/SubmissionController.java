@@ -17,8 +17,8 @@ import java.util.*;
 @RestController
 @RequestMapping("/api")
 class SubmissionController {
-    private final SubmissionRepository repository; private final MenuDishRepository dishes; private final KafkaTemplate<String, SubmissionCreatedEvent> kafka; private final MinioClient minio; private final String bucket; private final GeocodingService geocoding;
-    SubmissionController(SubmissionRepository repository, MenuDishRepository dishes, KafkaTemplate<String, SubmissionCreatedEvent> kafka, MinioClient minio, @Value("${minio.bucket}") String bucket, GeocodingService geocoding) { this.repository=repository; this.dishes=dishes; this.kafka=kafka; this.minio=minio; this.bucket=bucket; this.geocoding=geocoding; }
+    private final SubmissionRepository repository; private final MenuDishRepository dishes; private final KafkaTemplate<String, SubmissionCreatedEvent> kafka; private final MinioClient minio; private final String bucket; private final GeocodingService geocoding; private final PhotoService photos;
+    SubmissionController(SubmissionRepository repository, MenuDishRepository dishes, KafkaTemplate<String, SubmissionCreatedEvent> kafka, MinioClient minio, @Value("${minio.bucket}") String bucket, GeocodingService geocoding, PhotoService photos) { this.repository=repository; this.dishes=dishes; this.kafka=kafka; this.minio=minio; this.bucket=bucket; this.geocoding=geocoding; this.photos=photos; }
     @PostMapping("/public/submissions") @ResponseStatus(HttpStatus.CREATED) @Transactional
     RestaurantSubmission create(@Valid @RequestBody CreateSubmissionRequest request) {
         RestaurantSubmission submission=repository.save(new RestaurantSubmission(request));
@@ -36,6 +36,8 @@ class SubmissionController {
         try (InputStream content=file.getInputStream()) { minio.putObject(PutObjectArgs.builder().bucket(bucket).object(key).stream(content, file.getSize(), -1).contentType("application/vnd.openxmlformats-officedocument.wordprocessingml.document").build()); }
         submission.attachDocument(key); kafka.send("restaurant-submission-created", id.toString(), new SubmissionCreatedEvent(id, key));
     }
+    @PostMapping(value="/public/submissions/{id}/photos", consumes=MediaType.MULTIPART_FORM_DATA_VALUE) @ResponseStatus(HttpStatus.CREATED) @Transactional
+    List<PhotoView> uploadPhotos(@PathVariable("id") UUID id, @RequestParam(name="files", required=false) MultipartFile[] files) throws Exception { RestaurantSubmission submission=repository.findById(id).orElseThrow(() -> new NoSuchElementException("Submission not found")); if (submission.getStatus()!=SubmissionStatus.PENDING) throw new IllegalStateException("Photos can only be attached to a pending submission"); return photos.uploadPhotos(submission, files); }
     @GetMapping("/review/submissions") List<ReviewSubmissionView> pending(@RequestParam(name="status", defaultValue="NEEDS_REVIEW") SubmissionStatus status) {
         List<RestaurantSubmission> submissions=repository.findByStatusOrderByCreatedAtDesc(status);
         if (submissions.isEmpty()) return List.of();

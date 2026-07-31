@@ -12,3 +12,4 @@ record DishRequest(@NotBlank String name, String description, String ingredients
 record ImportDishesRequest(List<DishRequest> dishes) {}
 record DishView(String name, String description, String ingredients, String allergens, String containsGluten, String crossContaminationRisk, String observations) {}
 record ReviewSubmissionView(UUID id, String name, String cuisineType, String address, String postalCode, String locality, boolean fullyGlutenFree, SubmissionStatus status, Instant createdAt, List<DishView> dishes) {}
+record PhotoView(Long id, String objectKey, String url, String contentType, long sizeBytes) {}
