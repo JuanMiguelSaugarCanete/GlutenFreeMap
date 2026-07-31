@@ -17,8 +17,8 @@ import java.util.*;
 @RestController
 @RequestMapping("/api")
 class SubmissionController {
-    private final SubmissionRepository repository; private final MenuDishRepository dishes; private final KafkaTemplate<String, SubmissionCreatedEvent> kafka; private final MinioClient minio; private final String bucket; private final GeocodingService geocoding; private final PhotoService photos;
-    SubmissionController(SubmissionRepository repository, MenuDishRepository dishes, KafkaTemplate<String, SubmissionCreatedEvent> kafka, MinioClient minio, @Value("${minio.bucket}") String bucket, GeocodingService geocoding, PhotoService photos) { this.repository=repository; this.dishes=dishes; this.kafka=kafka; this.minio=minio; this.bucket=bucket; this.geocoding=geocoding; this.photos=photos; }
+    private final SubmissionRepository repository; private final MenuDishRepository dishes; private final KafkaTemplate<String, SubmissionCreatedEvent> kafka; private final KafkaTemplate<String, SubmissionOcrEvent> kafkaOcr; private final MinioClient minio; private final String bucket; private final GeocodingService geocoding; private final PhotoService photos;
+    SubmissionController(SubmissionRepository repository, MenuDishRepository dishes, KafkaTemplate<String, SubmissionCreatedEvent> kafka, KafkaTemplate<String, SubmissionOcrEvent> kafkaOcr, MinioClient minio, @Value("${minio.bucket}") String bucket, GeocodingService geocoding, PhotoService photos) { this.repository=repository; this.dishes=dishes; this.kafka=kafka; this.kafkaOcr=kafkaOcr; this.minio=minio; this.bucket=bucket; this.geocoding=geocoding; this.photos=photos; }
     @PostMapping("/public/submissions") @ResponseStatus(HttpStatus.CREATED) @Transactional
     RestaurantSubmission create(@Valid @RequestBody CreateSubmissionRequest request) {
         RestaurantSubmission submission=repository.save(new RestaurantSubmission(request));
@@ -39,6 +39,12 @@ class SubmissionController {
         ensureBucket(); String key="submissions/" + id + "/menu" + ext;
         try (InputStream content=file.getInputStream()) { minio.putObject(PutObjectArgs.builder().bucket(bucket).object(key).stream(content, file.getSize(), -1).contentType(file.getContentType()!=null?file.getContentType():"application/octet-stream").build()); }
         submission.attachDocument(key); kafka.send("restaurant-submission-created", id.toString(), new SubmissionCreatedEvent(id, key));
+    }
+    @PostMapping(value="/public/submissions/{id}/ocr", consumes=MediaType.APPLICATION_JSON_VALUE) @ResponseStatus(HttpStatus.ACCEPTED) @Transactional
+    void importOcr(@PathVariable("id") UUID id, @Valid @RequestBody OcrTextRequest request) {
+        RestaurantSubmission submission=repository.findById(id).orElseThrow(() -> new NoSuchElementException("Submission not found"));
+        if (submission.getStatus()!=SubmissionStatus.PENDING) throw new IllegalStateException("OCR text can only be attached to a pending submission");
+        kafkaOcr.send("restaurant-submission-ocr", id.toString(), new SubmissionOcrEvent(id, request.text()));
     }
     @PostMapping(value="/public/submissions/{id}/photos", consumes=MediaType.MULTIPART_FORM_DATA_VALUE) @ResponseStatus(HttpStatus.CREATED) @Transactional
     List<PhotoView> uploadPhotos(@PathVariable("id") UUID id, @RequestParam(name="files", required=false) MultipartFile[] files) throws Exception { RestaurantSubmission submission=repository.findById(id).orElseThrow(() -> new NoSuchElementException("Submission not found")); if (submission.getStatus()!=SubmissionStatus.PENDING) throw new IllegalStateException("Photos can only be attached to a pending submission"); return photos.uploadPhotos(submission, files); }
