@@ -3,6 +3,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./MapExplorer.css";
 import PhotoGallery from "./PhotoGallery.jsx";
+import { useLanguage } from "../i18n/LanguageContext.jsx";
 
 const examples = [
   { name:"La Trastienda", cuisineType:"Mediterránea", locality:"Madrid", postalCode:"28004", fullyGlutenFree:true, address:"Calle de Fuencarral, 52", latitude:40.425, longitude:-3.699, bboxSouth:40.4245, bboxNorth:40.4255, bboxWest:-3.6995, bboxEast:-3.6985 },
@@ -21,6 +22,7 @@ const hasGluten = (v) => v && /si|sí|yes|true|con gluten|1/i.test(String(v).tri
 const isGlutenFree = (v) => v && /no|false|sin gluten|sin|0/i.test(String(v).trim());
 
 export default function MapExplorer() {
+  const { t } = useLanguage();
   const mapElement = useRef(null); const map = useRef(null); const markers = useRef([]);
   const [restaurants,setRestaurants] = useState(examples); const [query,setQuery]=useState(""); const [onlySafe,setOnlySafe]=useState(false); const [selected,setSelected]=useState(null);
   const [expanded,setExpanded] = useState(false);
@@ -80,42 +82,42 @@ export default function MapExplorer() {
   const mapsUrl = hasCoords ? `https://www.google.com/maps?q=${selected.latitude},${selected.longitude}` : null;
 
   return <section className="explorer">
-    <aside className="filters"><div className="eyebrow">Explora cerca de ti</div><h1>Comer tranquilo<br/><em>empieza aquí.</em></h1><p className="intro">Lugares compartidos y revisados por personas que saben lo que significa preguntar dos veces.</p>
-      <label className="search"><span>⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Ciudad, barrio o código postal" /></label>
-      <div className="filter-title">Busca a tu manera</div><label className="toggle"><input type="checkbox" checked={onlySafe} onChange={e=>setOnlySafe(e.target.checked)}/><span></span> Solo 100% sin gluten</label>
-      <div className="community-note"><b>Tu experiencia importa.</b><br/>Cada sitio compartido hace el mapa más seguro.</div>
-      <div className="result-count">{shown.length} sitios para descubrir</div>
-      <div className="restaurant-list">{shown.map((r,i)=><button className="restaurant-card" key={`${r.name}-${i}`} onClick={()=>{setSelected(r);focusOnMap(map.current,r);}}><div className={`status-dot ${r.fullyGlutenFree?"safe":"options"}`}></div><div><b>{r.name}</b><small>{r.cuisineType} · {r.locality}</small></div><span>{r.fullyGlutenFree?"100% GF":"Opciones"}</span></button>)}</div>
+    <aside className="filters"><div className="eyebrow">{t("map.eyebrow")}</div><h1>{t("map.title")}<br/><em>{t("map.titleAccent")}</em></h1><p className="intro">{t("map.intro")}</p>
+      <label className="search"><span>⌕</span><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t("common.searchPlaceholder")} /></label>
+      <div className="filter-title">{t("common.filterTitle")}</div><label className="toggle"><input type="checkbox" checked={onlySafe} onChange={e=>setOnlySafe(e.target.checked)}/><span></span> {t("common.onlyGlutenFree")}</label>
+      <div className="community-note"><b>{t("common.communityNote")}</b><br/>{t("common.communityNoteBody")}</div>
+      <div className="result-count">{t("common.resultCount",{count:shown.length})}</div>
+      <div className="restaurant-list">{shown.map((r,i)=><button className="restaurant-card" key={`${r.name}-${i}`} onClick={()=>{setSelected(r);focusOnMap(map.current,r);}}><div className={`status-dot ${r.fullyGlutenFree?"safe":"options"}`}></div><div><b>{r.name}</b><small>{r.cuisineType} · {r.locality}</small></div><span>{r.fullyGlutenFree?t("map.status100"):t("map.statusOptions")}</span></button>)}</div>
     </aside>
     <div className="map-wrap"><div ref={mapElement} className="map"></div><div className="map-label">Madrid <span>⌄</span></div>
       {selected && (
         <>
           {expanded && <div className="place-popup-overlay" onClick={closeExpanded} aria-hidden="true"></div>}
           <article className={`place-popup ${expanded ? "place-popup--expanded" : ""}`}>
-            <button className="place-popup__toggle" aria-label={expanded ? "Ver menos información" : "Ver más información"} aria-expanded={expanded} onClick={toggleExpanded}>{expanded ? "−" : "+"}</button>
-            <button className="place-popup__close" aria-label="Cerrar" onClick={closeAll}>×</button>
-            <div className={`badge ${selected.fullyGlutenFree?"safe":"options"}`}>{selected.fullyGlutenFree?"100% SIN GLUTEN":"CON OPCIONES SIN GLUTEN"}</div>
+            <button className="place-popup__toggle" aria-label={expanded ? t("map.expandLess") : t("map.expandMore")} aria-expanded={expanded} onClick={toggleExpanded}>{expanded ? "−" : "+"}</button>
+            <button className="place-popup__close" aria-label={t("map.close")} onClick={closeAll}>×</button>
+            <div className={`badge ${selected.fullyGlutenFree?"safe":"options"}`}>{selected.fullyGlutenFree?t("badge.fullyGlutenFree"):t("badge.options")}</div>
             <h2>{selected.name}</h2>
             <p>{selected.cuisineType} · {selected.address}</p>
-            {selected.latitude==null&&<div className="pending-location">⚠ Ubicación pendiente de verificar</div>}
-            {!expanded && <div className="reviewed">✓ Información de la comunidad</div>}
+            {selected.latitude==null&&<div className="pending-location">⚠ {t("map.pendingLocation")}</div>}
+            {!expanded && <div className="reviewed">✓ {t("map.reviewed")}</div>}
             {expanded && (
               <div className="place-popup__body">
                 <dl className="place-popup__details">
-                  <div><dt>Dirección</dt><dd>{selected.address}<br/>{selected.postalCode} {selected.locality}</dd></div>
+                  <div><dt>{t("map.directions")}</dt><dd>{selected.address}<br/>{selected.postalCode} {selected.locality}</dd></div>
                   {hasCoords && (
-                    <div><dt>Coordenadas</dt><dd>{selected.latitude.toFixed(5)}, {selected.longitude.toFixed(5)}</dd></div>
+                    <div><dt>{t("map.coordinates")}</dt><dd>{selected.latitude.toFixed(5)}, {selected.longitude.toFixed(5)}</dd></div>
                   )}
                 </dl>
                 <div className="place-popup__actions">
-                  {mapsUrl && <a className="place-popup__btn place-popup__btn--ghost" href={mapsUrl} target="_blank" rel="noreferrer">Abrir en Google Maps ↗</a>}
-                  <button className="place-popup__btn" onClick={recenter}>Centrar en el mapa</button>
+                  {mapsUrl && <a className="place-popup__btn place-popup__btn--ghost" href={mapsUrl} target="_blank" rel="noreferrer">{t("map.openGoogleMaps")}</a>}
+                  <button className="place-popup__btn" onClick={recenter}>{t("map.recenter")}</button>
                 </div>
                 <PhotoGallery photos={photos} loading={photosLoading} api={api} />
                 <div className="place-popup__menu">
-                  <h3>Platos del menú</h3>
-                  {dishesLoading && <div className="place-popup__loading">Cargando menú…</div>}
-                  {!dishesLoading && dishes.length === 0 && <div className="place-popup__empty">Aún no hay platos compartidos para este sitio.</div>}
+                  <h3>{t("map.menuDishes")}</h3>
+                  {dishesLoading && <div className="place-popup__loading">{t("map.menuLoading")}</div>}
+                  {!dishesLoading && dishes.length === 0 && <div className="place-popup__empty">{t("map.menuEmpty")}</div>}
                   {!dishesLoading && dishes.length > 0 && dishes.map((d, idx) => (
                     <div className="dish-card" key={`${d.name}-${idx}`}>
                       <div className="dish-card__head">
@@ -125,14 +127,14 @@ export default function MapExplorer() {
                         )}
                       </div>
                       {d.description && <p className="dish-card__desc">{d.description}</p>}
-                      {d.ingredients && <div className="dish-card__row"><span>Ingredientes</span><div>{d.ingredients}</div></div>}
-                      {d.allergens && <div className="dish-card__row"><span>Alérgenos</span><div>{d.allergens}</div></div>}
-                      {d.crossContaminationRisk && <div className="dish-card__row"><span>Contaminación cruzada</span><div>{d.crossContaminationRisk}</div></div>}
-                      {d.observations && <div className="dish-card__row"><span>Observaciones</span><div>{d.observations}</div></div>}
+                      {d.ingredients && <div className="dish-card__row"><span>{t("map.ingredients")}</span><div>{d.ingredients}</div></div>}
+                      {d.allergens && <div className="dish-card__row"><span>{t("map.allergens")}</span><div>{d.allergens}</div></div>}
+                      {d.crossContaminationRisk && <div className="dish-card__row"><span>{t("map.crossContamination")}</span><div>{d.crossContaminationRisk}</div></div>}
+                      {d.observations && <div className="dish-card__row"><span>{t("map.observations")}</span><div>{d.observations}</div></div>}
                     </div>
                   ))}
                 </div>
-                <div className="reviewed reviewed--expanded">✓ Información de la comunidad</div>
+                <div className="reviewed reviewed--expanded">✓ {t("map.reviewed")}</div>
               </div>
             )}
           </article>

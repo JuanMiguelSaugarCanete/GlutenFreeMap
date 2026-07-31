@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import MapExplorer from "../components/MapExplorer.jsx";
+import { LanguageProvider } from "../i18n/LanguageContext.jsx";
 ---
-<BaseLayout title="Gluten Free Map | Comer tranquilo"><MapExplorer client:only="react" /></BaseLayout>
+<BaseLayout title="Gluten Free Map | Comer tranquilo"><LanguageProvider client:only="react"><MapExplorer client:only="react" /></LanguageProvider></BaseLayout>
