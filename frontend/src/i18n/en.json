@@ -80,5 +80,18 @@
   "collaborate.error": "We couldn't send your proposal. Check that the services are up and try again.",
   "nav.explore": "Explore map",
   "nav.collaborate": "Collaborate",
-  "footer.byCommunity": "Made by and for the celiac community."
+  "footer.byCommunity": "Made by and for the celiac community.",
+  "report.title": "Report this restaurant",
+  "report.reason": "Reason",
+  "report.comment": "Comment (optional)",
+  "report.commentPlaceholder": "Tell us what's going on…",
+  "report.submit": "Submit report",
+  "report.cancel": "Cancel",
+  "report.success": "Thanks, your report has been sent.",
+  "report.alreadyReported": "You have already reported this restaurant",
+  "report.error": "The report could not be sent. Try again.",
+  "report.closed": "Closed",
+  "report.incorrect": "Incorrect information",
+  "report.notGlutenFree": "No longer gluten-free",
+  "report.other": "Other"
 }

@@ -80,5 +80,18 @@
   "collaborate.error": "No hemos podido enviar la propuesta. Comprueba que los servicios están activos e inténtalo de nuevo.",
   "nav.explore": "Explorar mapa",
   "nav.collaborate": "Colabora",
-  "footer.byCommunity": "Hecho por y para la comunidad celíaca."
+  "footer.byCommunity": "Hecho por y para la comunidad celíaca.",
+  "report.title": "Reportar este restaurante",
+  "report.reason": "Motivo",
+  "report.comment": "Comentario (opcional)",
+  "report.commentPlaceholder": "Explica qué ocurre…",
+  "report.submit": "Enviar reporte",
+  "report.cancel": "Cancelar",
+  "report.success": "Gracias, tu reporte ha sido enviado.",
+  "report.alreadyReported": "Ya has reportado este restaurante",
+  "report.error": "No se ha podido enviar el reporte. Inténtalo de nuevo.",
+  "report.closed": "Cerrado",
+  "report.incorrect": "Información incorrecta",
+  "report.notGlutenFree": "Ya no es sin gluten",
+  "report.other": "Otro"
 }

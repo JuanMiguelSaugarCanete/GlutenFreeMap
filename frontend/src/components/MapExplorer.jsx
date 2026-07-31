@@ -11,6 +11,7 @@ const examples = [
   { name:"Verde que te quiero", cuisineType:"Vegana", locality:"Madrid", postalCode:"28010", fullyGlutenFree:true, address:"Calle Santa Engracia, 77", latitude:40.432, longitude:-3.7, bboxSouth:40.4315, bboxNorth:40.4325, bboxWest:-3.7005, bboxEast:-3.6995 }
 ];
 const api = import.meta.env.PUBLIC_API_URL || "http://localhost:8080";
+const clientId = (() => { const k="gfm-client-id"; try { let v=localStorage.getItem(k); if(!v){ v=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)); localStorage.setItem(k,v); } return v; } catch { return "anonymous"; } })();
 
 function focusOnMap(map, r) {
   if (!map || !r) return;
@@ -30,6 +31,7 @@ export default function MapExplorer() {
   const [dishesLoading,setDishesLoading] = useState(false);
   const [photosById,setPhotosById] = useState({});
   const [photosLoading,setPhotosLoading] = useState(false);
+  const [reportOpen,setReportOpen] = useState(false); const [reportReason,setReportReason] = useState("closed"); const [reportComment,setReportComment] = useState(""); const [reportStatus,setReportStatus] = useState("idle");
 
   useEffect(() => { fetch(`${api}/api/public/restaurants`).then(r=>r.ok?r.json():[]).then(data=>{ if(data.length) setRestaurants(data); }).catch(()=>{}); },[]);
   useEffect(() => { if (!map.current) map.current=L.map(mapElement.current,{zoomControl:false}).setView([40.417,-3.704],13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap"}).addTo(map.current); return () => map.current?.remove(); },[]);
@@ -75,6 +77,16 @@ export default function MapExplorer() {
   const closeExpanded = () => setExpanded(false);
   const toggleExpanded = () => setExpanded(e => !e);
   const recenter = () => focusOnMap(map.current, selected);
+  const submitReport = async () => {
+    if (!selected) return;
+    setReportStatus("sending");
+    try {
+      const response = await fetch(`${api}/api/public/restaurants/${selected.id}/reports`, { method: "POST", headers: { "Content-Type": "application/json", "X-Client-Id": clientId }, body: JSON.stringify({ reason: reportReason, comment: reportComment.trim() ? reportComment : null }) });
+      if (response.status === 409) { setReportStatus("duplicate"); return; }
+      if (!response.ok) { setReportStatus("error"); return; }
+      setReportStatus("success");
+    } catch { setReportStatus("error"); }
+  };
 
   const dishes = selected && selected.id ? (dishesById[selected.id] || []) : [];
   const photos = selected && selected.id ? (photosById[selected.id] || []) : [];
@@ -112,6 +124,36 @@ export default function MapExplorer() {
                 <div className="place-popup__actions">
                   {mapsUrl && <a className="place-popup__btn place-popup__btn--ghost" href={mapsUrl} target="_blank" rel="noreferrer">{t("map.openGoogleMaps")}</a>}
                   <button className="place-popup__btn" onClick={recenter}>{t("map.recenter")}</button>
+                </div>
+                <div className="place-popup__report">
+                  {reportStatus === "success" ? (
+                    <div className="report-form__status report-form__status--success">{t("report.success")}</div>
+                  ) : (
+                    <>
+                      <button className="place-popup__btn place-popup__btn--ghost" onClick={() => setReportOpen(o => !o)}>{t("report.title")}</button>
+                      {reportOpen && (
+                        <form className="report-form" onSubmit={(e) => { e.preventDefault(); submitReport(); }}>
+                          <label className="report-form__field">{t("report.reason")}
+                            <select value={reportReason} onChange={(e) => setReportReason(e.target.value)}>
+                              <option value="closed">{t("report.closed")}</option>
+                              <option value="incorrect">{t("report.incorrect")}</option>
+                              <option value="not-gluten-free">{t("report.notGlutenFree")}</option>
+                              <option value="other">{t("report.other")}</option>
+                            </select>
+                          </label>
+                          <label className="report-form__field">{t("report.comment")}
+                            <textarea value={reportComment} onChange={(e) => setReportComment(e.target.value)} placeholder={t("report.commentPlaceholder")} rows={3} />
+                          </label>
+                          <div className="report-form__actions">
+                            <button type="button" className="place-popup__btn place-popup__btn--ghost" onClick={() => { setReportOpen(false); setReportStatus("idle"); }}>{t("report.cancel")}</button>
+                            <button type="submit" className="place-popup__btn" disabled={reportStatus === "sending"}>{t("report.submit")}</button>
+                          </div>
+                          {reportStatus === "duplicate" && <div className="report-form__status report-form__status--error">{t("report.alreadyReported")}</div>}
+                          {reportStatus === "error" && <div className="report-form__status report-form__status--error">{t("report.error")}</div>}
+                        </form>
+                      )}
+                    </>
+                  )}
                 </div>
                 <PhotoGallery photos={photos} loading={photosLoading} api={api} />
                 <div className="place-popup__menu">
