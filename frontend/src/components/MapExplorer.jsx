@@ -32,11 +32,13 @@ export default function MapExplorer() {
   const [photosById,setPhotosById] = useState({});
   const [photosLoading,setPhotosLoading] = useState(false);
   const [reportOpen,setReportOpen] = useState(false); const [reportReason,setReportReason] = useState("closed"); const [reportComment,setReportComment] = useState(""); const [reportStatus,setReportStatus] = useState("idle");
+  const [reportedIds,setReportedIds] = useState([]);
 
-  useEffect(() => { fetch(`${api}/api/public/restaurants`).then(r=>r.ok?r.json():[]).then(data=>{ if(data.length) setRestaurants(data); }).catch(()=>{}); },[]);
+  useEffect(() => { fetch(`${api}/api/public/restaurants`).then(r=>r.ok?r.json():[]).then(data=>{ if(data.length) setRestaurants(data); }).catch(()=>{}); fetch(`${api}/api/public/restaurants/reported-ids`).then(r=>r.ok?r.json():[]).then(setReportedIds).catch(()=>{}); },[]);
   useEffect(() => { if (!map.current) map.current=L.map(mapElement.current,{zoomControl:false}).setView([40.417,-3.704],13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap"}).addTo(map.current); return () => map.current?.remove(); },[]);
   const shown=restaurants.filter(r=>(!onlySafe||r.fullyGlutenFree)&&`${r.name} ${r.locality} ${r.postalCode}`.toLowerCase().includes(query.toLowerCase()));
-  useEffect(()=>{ if(!map.current)return; markers.current.forEach(marker=>marker.remove()); markers.current=shown.filter(r=>r.latitude!=null&&r.longitude!=null).map(r=>{const fillColor=r.fullyGlutenFree?"#42745b":"#e96f57";if(r.bboxSouth!=null&&r.bboxNorth!=null&&r.bboxWest!=null&&r.bboxEast!=null)return L.rectangle([[r.bboxSouth,r.bboxWest],[r.bboxNorth,r.bboxEast]],{color:fillColor,weight:2,fillColor,fillOpacity:.25}).addTo(map.current).bindTooltip(r.name,{direction:"top"}).on("click",()=>setSelected(r));return L.circleMarker([r.latitude,r.longitude],{radius:11,fillColor,color:"#fffdf8",weight:3,fillOpacity:1}).addTo(map.current).bindTooltip(r.name,{direction:"top"}).on("click",()=>setSelected(r));}); },[shown]);
+  const reportedSet=new Set(reportedIds);
+  useEffect(()=>{ if(!map.current)return; markers.current.forEach(marker=>marker.remove()); markers.current=shown.filter(r=>r.latitude!=null&&r.longitude!=null).map(r=>{const fillColor=r.fullyGlutenFree?"#42745b":"#e96f57";const click=()=>setSelected(r);if(reportedSet.has(r.id))return L.marker([r.latitude,r.longitude],{icon:L.divIcon({className:"reported-icon",html:'<div class="reported-pin">⚠</div>',iconSize:[26,26],iconAnchor:[13,13]})}).addTo(map.current).bindTooltip(r.name,{direction:"top"}).on("click",click);if(r.bboxSouth!=null&&r.bboxNorth!=null&&r.bboxWest!=null&&r.bboxEast!=null)return L.rectangle([[r.bboxSouth,r.bboxWest],[r.bboxNorth,r.bboxEast]],{color:fillColor,weight:2,fillColor,fillOpacity:.25}).addTo(map.current).bindTooltip(r.name,{direction:"top"}).on("click",click);return L.circleMarker([r.latitude,r.longitude],{radius:11,fillColor,color:"#fffdf8",weight:3,fillOpacity:1}).addTo(map.current).bindTooltip(r.name,{direction:"top"}).on("click",click);}); },[shown,reportedIds]);
 
   useEffect(() => { setExpanded(false); }, [selected]);
 
@@ -99,7 +101,7 @@ export default function MapExplorer() {
       <div className="filter-title">{t("common.filterTitle")}</div><label className="toggle"><input type="checkbox" checked={onlySafe} onChange={e=>setOnlySafe(e.target.checked)}/><span></span> {t("common.onlyGlutenFree")}</label>
       <div className="community-note"><b>{t("common.communityNote")}</b><br/>{t("common.communityNoteBody")}</div>
       <div className="result-count">{t("common.resultCount",{count:shown.length})}</div>
-      <div className="restaurant-list">{shown.map((r,i)=><button className="restaurant-card" key={`${r.name}-${i}`} onClick={()=>{setSelected(r);focusOnMap(map.current,r);}}><div className={`status-dot ${r.fullyGlutenFree?"safe":"options"}`}></div><div><b>{r.name}</b><small>{r.cuisineType} · {r.locality}</small></div><span>{r.fullyGlutenFree?t("map.status100"):t("map.statusOptions")}</span></button>)}</div>
+      <div className="restaurant-list">{shown.map((r,i)=><button className="restaurant-card" key={`${r.name}-${i}`} onClick={()=>{setSelected(r);focusOnMap(map.current,r);}}><div className={`status-dot ${r.fullyGlutenFree?"safe":"options"}`}></div><div><b>{r.name}</b>{reportedSet.has(r.id)&&<span className="reported-badge" role="img" aria-label={t("map.reportedBadge")} title={t("map.reportedHint")}>⚠</span>}<small>{r.cuisineType} · {r.locality}</small></div><span>{r.fullyGlutenFree?t("map.status100"):t("map.statusOptions")}</span></button>)}</div>
     </aside>
     <div className="map-wrap"><div ref={mapElement} className="map"></div><div className="map-label">Madrid <span>⌄</span></div>
       {selected && (
@@ -109,6 +111,7 @@ export default function MapExplorer() {
             <button className="place-popup__toggle" aria-label={expanded ? t("map.expandLess") : t("map.expandMore")} aria-expanded={expanded} onClick={toggleExpanded}>{expanded ? "−" : "+"}</button>
             <button className="place-popup__close" aria-label={t("map.close")} onClick={closeAll}>×</button>
             <div className={`badge ${selected.fullyGlutenFree?"safe":"options"}`}>{selected.fullyGlutenFree?t("badge.fullyGlutenFree"):t("badge.options")}</div>
+            {reportedIds.includes(selected.id)&&<div className="reported-warning" role="status">⚠ {t("map.reportedWarning")}</div>}
             <h2>{selected.name}</h2>
             <p>{selected.cuisineType} · {selected.address}</p>
             {selected.latitude==null&&<div className="pending-location">⚠ {t("map.pendingLocation")}</div>}
