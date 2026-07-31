@@ -93,5 +93,13 @@
   "report.closed": "Cerrado",
   "report.incorrect": "Información incorrecta",
   "report.notGlutenFree": "Ya no es sin gluten",
-  "report.other": "Otro"
+  "report.other": "Otro",
+  "admin.reportsTitle": "Reportes de restaurantes",
+  "admin.filterLabel": "Estado",
+  "admin.pending": "Pendientes",
+  "admin.resolved": "Resueltos",
+  "admin.rejected": "Rechazados",
+  "admin.empty": "No hay reportes con ese estado.",
+  "admin.loading": "Cargando reportes…",
+  "admin.error": "No se han podido cargar los reportes."
 }
