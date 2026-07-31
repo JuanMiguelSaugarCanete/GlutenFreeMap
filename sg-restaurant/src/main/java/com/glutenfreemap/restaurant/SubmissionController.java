@@ -27,13 +27,17 @@ class SubmissionController {
     }
     @GetMapping("/public/restaurants") List<RestaurantSubmission> approved() { return repository.findByStatus(SubmissionStatus.APPROVED); }
     @GetMapping("/public/restaurants/{id}/dishes") List<DishView> dishes(@PathVariable("id") UUID id) { return dishes.findBySubmissionId(id).stream().map(d -> new DishView(d.getName(), d.getDescription(), d.getIngredients(), d.getAllergens(), d.getContainsGluten(), d.getCrossContaminationRisk(), d.getObservations())).toList(); }
+    private static final long MENU_MAX_BYTES=10L*1024*1024;
+    private static final Set<String> MENU_EXTENSIONS=Set.of(".docx",".pdf",".png",".jpg",".jpeg");
     @PostMapping(value="/public/submissions/{id}/menu", consumes=MediaType.MULTIPART_FORM_DATA_VALUE) @ResponseStatus(HttpStatus.ACCEPTED) @Transactional
     void uploadMenu(@PathVariable("id") UUID id, @RequestParam("file") MultipartFile file) throws Exception {
-        if (file.isEmpty() || file.getOriginalFilename()==null || !file.getOriginalFilename().toLowerCase(Locale.ROOT).endsWith(".docx")) throw new IllegalArgumentException("A non-empty .docx file is required");
+        String name=file.getOriginalFilename(); String ext=name==null?"":name.lastIndexOf('.')>0?name.substring(name.lastIndexOf('.')).toLowerCase(Locale.ROOT):"";
+        if (file.isEmpty() || !MENU_EXTENSIONS.contains(ext)) throw new IllegalArgumentException("A non-empty .docx, .pdf, .png or .jpg menu file is required");
+        if (file.getSize()>MENU_MAX_BYTES) throw new IllegalArgumentException("Menu file must be at most 10MB (got: "+file.getSize()+" bytes)");
         RestaurantSubmission submission=repository.findById(id).orElseThrow(() -> new NoSuchElementException("Submission not found"));
         if (submission.getStatus()!=SubmissionStatus.PENDING) throw new IllegalStateException("A menu can only be attached to a pending submission");
-        ensureBucket(); String key="submissions/" + id + "/menu.docx";
-        try (InputStream content=file.getInputStream()) { minio.putObject(PutObjectArgs.builder().bucket(bucket).object(key).stream(content, file.getSize(), -1).contentType("application/vnd.openxmlformats-officedocument.wordprocessingml.document").build()); }
+        ensureBucket(); String key="submissions/" + id + "/menu" + ext;
+        try (InputStream content=file.getInputStream()) { minio.putObject(PutObjectArgs.builder().bucket(bucket).object(key).stream(content, file.getSize(), -1).contentType(file.getContentType()!=null?file.getContentType():"application/octet-stream").build()); }
         submission.attachDocument(key); kafka.send("restaurant-submission-created", id.toString(), new SubmissionCreatedEvent(id, key));
     }
     @PostMapping(value="/public/submissions/{id}/photos", consumes=MediaType.MULTIPART_FORM_DATA_VALUE) @ResponseStatus(HttpStatus.CREATED) @Transactional
