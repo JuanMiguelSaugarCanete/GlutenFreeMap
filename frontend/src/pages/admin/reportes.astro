@@ -1,0 +1,6 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ReportList from "../../components/ReportList.jsx";
+import { LanguageProvider } from "../../i18n/LanguageContext.jsx";
+---
+<BaseLayout title="Reportes | Gluten Free Map"><LanguageProvider client:only="react"><ReportList client:only="react" /></LanguageProvider></BaseLayout>
