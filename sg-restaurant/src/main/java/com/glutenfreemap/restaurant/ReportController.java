@@ -35,6 +35,12 @@ class ReportController {
         reports.save(report);
         return new ReportView(report.getId(), report.getSubmission().getId(), report.getSubmission().getName(), report.getReason(), report.getComment(), report.getStatus(), report.getCreatedAt());
     }
+    @GetMapping("/public/restaurants/reported-ids")
+    Set<UUID> reportedIds() {
+        Set<UUID> ids=new HashSet<>();
+        for (RestaurantReport r: reports.findByStatus(ReportStatus.PENDING)) ids.add(r.getSubmission().getId());
+        return ids;
+    }
     private String reviewerFrom(jakarta.servlet.http.HttpServletRequest request) {
         String auth=request.getHeader("Authorization");
         if (auth==null || !auth.startsWith("Bearer ")) throw new IllegalStateException("Missing bearer token");
