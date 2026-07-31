@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./MapExplorer.css";
+import PhotoGallery from "./PhotoGallery.jsx";
 
 const examples = [
   { name:"La Trastienda", cuisineType:"Mediterránea", locality:"Madrid", postalCode:"28004", fullyGlutenFree:true, address:"Calle de Fuencarral, 52", latitude:40.425, longitude:-3.699, bboxSouth:40.4245, bboxNorth:40.4255, bboxWest:-3.6995, bboxEast:-3.6985 },
@@ -25,6 +26,8 @@ export default function MapExplorer() {
   const [expanded,setExpanded] = useState(false);
   const [dishesById,setDishesById] = useState({});
   const [dishesLoading,setDishesLoading] = useState(false);
+  const [photosById,setPhotosById] = useState({});
+  const [photosLoading,setPhotosLoading] = useState(false);
 
   useEffect(() => { fetch(`${api}/api/public/restaurants`).then(r=>r.ok?r.json():[]).then(data=>{ if(data.length) setRestaurants(data); }).catch(()=>{}); },[]);
   useEffect(() => { if (!map.current) map.current=L.map(mapElement.current,{zoomControl:false}).setView([40.417,-3.704],13); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap"}).addTo(map.current); return () => map.current?.remove(); },[]);
@@ -47,6 +50,19 @@ export default function MapExplorer() {
   }, [expanded, selected]);
 
   useEffect(() => {
+    if (!expanded || !selected || !selected.id) return;
+    if (photosById[selected.id]) return;
+    let cancelled = false;
+    setPhotosLoading(true);
+    fetch(`${api}/api/public/restaurants/${selected.id}/photos`)
+      .then(r => r.ok ? r.json() : [])
+      .then(data => { if (!cancelled) setPhotosById(prev => ({ ...prev, [selected.id]: data })); })
+      .catch(() => { if (!cancelled) setPhotosById(prev => ({ ...prev, [selected.id]: [] })); })
+      .finally(() => { if (!cancelled) setPhotosLoading(false); });
+    return () => { cancelled = true; };
+  }, [expanded, selected]);
+
+  useEffect(() => {
     if (!expanded) return;
     const onKey = (e) => { if (e.key === "Escape") setExpanded(false); };
     window.addEventListener("keydown", onKey);
@@ -59,6 +75,7 @@ export default function MapExplorer() {
   const recenter = () => focusOnMap(map.current, selected);
 
   const dishes = selected && selected.id ? (dishesById[selected.id] || []) : [];
+  const photos = selected && selected.id ? (photosById[selected.id] || []) : [];
   const hasCoords = selected && selected.latitude!=null && selected.longitude!=null;
   const mapsUrl = hasCoords ? `https://www.google.com/maps?q=${selected.latitude},${selected.longitude}` : null;
 
@@ -94,6 +111,7 @@ export default function MapExplorer() {
                   {mapsUrl && <a className="place-popup__btn place-popup__btn--ghost" href={mapsUrl} target="_blank" rel="noreferrer">Abrir en Google Maps ↗</a>}
                   <button className="place-popup__btn" onClick={recenter}>Centrar en el mapa</button>
                 </div>
+                <PhotoGallery photos={photos} loading={photosLoading} api={api} />
                 <div className="place-popup__menu">
                   <h3>Platos del menú</h3>
                   {dishesLoading && <div className="place-popup__loading">Cargando menú…</div>}
